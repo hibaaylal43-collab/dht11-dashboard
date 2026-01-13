@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard IoT - Monitoring Intelligent</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3.0">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar">
+    <div class="navbar-container">
+        <a href="/" class="logo">📊 Dashboard IoT</a>
+        <ul class="nav-links">
+            <li><a href="/">🏠 Accueil</a></li>
+            <li><a href="/incidents-history/">📋 Incidents</a></li>
+            <li><a href="/download_csv/">💾 Export CSV</a></li>
+            <li><a href="/profile/">👤 {{ request.user.username }}</a></li>
+            {% if request.user.is_staff %}
+            <li><a href="/admin/">⚙️ Admin</a></li>
+            {% endif %}
+            <li><a href="/logout/">🚪 Déconnexion</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container">
+    {% if request.user.is_staff %}
+<section style="margin-top:25px;">
+  <div style="background:#fff;border-radius:15px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.08);">
+    <h3 style="margin:0 0 10px;">⚙️ Configuration seuils incidents</h3>
+    <p style="color:#666;margin-top:0;">
+      Modifier la plage de température utilisée pour déclencher l’incident.
+    </p>
+
+    <div style="display:flex;gap:15px;flex-wrap:wrap;align-items:end;">
+      <div>
+        <label style="display:block;font-weight:600;">Min (°C)</label>
+        <input id="thr-min" type="number" step="0.1" style="padding:10px;border-radius:10px;border:2px solid #ddd;">
+      </div>
+      <div>
+        <label style="display:block;font-weight:600;">Max (°C)</label>
+        <input id="thr-max" type="number" step="0.1" style="padding:10px;border-radius:10px;border:2px solid #ddd;">
+      </div>
+
+      <button onclick="saveThresholds()" class="btn-submit-manual">
+        💾 Enregistrer
+      </button>
+
+      <div id="thr-status" style="color:#666;font-size:13px;"></div>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+    <!-- ================= LIVE MEASUREMENTS ================= -->
+    <section class="live-section">
+        <div class="live-grid">
+            <!-- Température -->
+            <div class="live-card">
+                <div class="live-icon">🌡️</div>
+                <div class="live-value" id="current-temp">--</div>
+                <div class="live-alert" id="temp-alert">⚠️ --</div>
+                <div class="live-label">Température (°C)</div>
+                <div class="live-time-info" id="last-update">Chargement...</div>
+                <a href="/graph_temp/" class="btn-graph-small">📈 Voir Graphique</a>
+            </div>
+
+            <!-- Humidité -->
+            <div class="live-card">
+                <div class="live-icon">💧</div>
+                <div class="live-value" id="current-hum">--</div>
+                <div class="live-alert" id="hum-alert">⚠️ --</div>
+                <div class="live-label">Humidité (%)</div>
+                <div class="live-time-info" id="last-update-hum">Chargement...</div>
+                <a href="/graph_hum/" class="btn-graph-small">📈 Voir Graphique</a>
+            </div>
+
+            <!-- Simulation manuelle -->
+            <div class="live-card manual-entry-card">
+                <h3 class="live-label">⚡ Simulation Manuelle</h3>
+                <div class="manual-entry-form">
+                    <div class="input-group">
+                        <label for="manual-temp">Température (°C):</label>
+                        <input type="number" id="manual-temp" step="0.1" placeholder="Ex: 5.5">
+                    </div>
+                    <div class="input-group">
+                        <label for="manual-hum">Humidité (%):</label>
+                        <input type="number" id="manual-hum" step="0.1" placeholder="Ex: 65.0">
+                    </div>
+                    <button onclick="submitManualData()" class="btn-submit-manual">📤 Envoyer</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= INCIDENTS ================= -->
+    <section class="incident-section">
+        <h2 class="live-title">🚨 Gestion des Incidents</h2>
+        <div id="incident-status" class="incident-status-ok">✅ Pas d'incidents</div>
+        <div id="incident-details" style="display: none;"></div>
+
+        <!-- Section commentaires -->
+        <div id="comments-section" style="display: none; margin-top: 20px;">
+            <div style="background: #fff3cd; padding: 20px; border-radius: 15px; border-left: 4px solid #ffc107;">
+                <h3 style="color: #856404; margin-bottom: 15px;">💬 Ajouter un commentaire sur cet incident</h3>
+                <div style="margin-bottom: 15px;">
+                    <label style="display: block; margin-bottom: 5px; font-weight: 600; color: #333;">
+                        📝 Commentaire :
+                    </label>
+                    <textarea id="comment-text" rows="4" placeholder="Décrivez ce qui se passe..."
+                              style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 10px; font-size: 14px; resize: vertical;"></textarea>
+                </div>
+
+                <button onclick="addComment()" class="btn-submit-manual">
+                    💾 Ajouter le commentaire
+                </button>
+            </div>
+
+            <!-- Liste des commentaires existants -->
+            <div id="comments-list" style="margin-top: 20px;"></div>
+        </div>
+
+        <div style="margin-top: 30px; text-align: center;">
+            <a href="/incidents-history/" class="btn-primary">
+                📊 Voir l'Historique Complet des Incidents (<span id="total-incidents-counter">0</span>)
+            </a>
+        </div>
+    </section>
+
+    <!-- ================= STATISTICS ================= -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-value" id="total-records">0</div>
+            <div class="stat-label">Total Enregistrements</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🌡️</div>
+            <div class="stat-value" id="avg-temp">--</div>
+            <div class="stat-label">Température Moyenne</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">💧</div>
+            <div class="stat-value" id="avg-hum">--</div>
+            <div class="stat-label">Humidité Moyenne</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">🔄</div>
+            <div class="stat-value status-online" id="status">● En ligne</div>
+            <div class="stat-label">État du Système</div>
+        </div>
+    </section>
+
+    <!-- ================= ACTION BUTTONS ================= -->
+    <div class="actions">
+        <a href="/incidents-history/" class="btn-secondary">📋 Historique Incidents</a>
+        <a href="/download_csv/" class="btn-secondary">💾 Télécharger CSV</a>
+        {% if request.user.is_staff %}
+        <a href="/admin/" class="btn-secondary">⚙️ Administration</a>
+        {% endif %}
+        <a href="/profile/" class="btn-secondary">👤 Mon Profil</a>
+    </div>
+
+    <!-- ================= FOOTER ================= -->
+    <footer>
+        <p>✨ Système de monitoring DHT11 intelligent ✨</p>
+    </footer>
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+<script src="{% static 'js/dashboard.js' %}"></script>
+
+<!-- Style supplémentaire pour le bouton VU -->
+<style>
+    #btn-vu {
+        background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+        color: white;
+        padding: 15px 40px;
+        border: none;
+        border-radius: 25px;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 10px 30px rgba(0, 184, 148, 0.4);
+        transition: all 0.3s;
+    }
+
+    #btn-vu:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 15px 40px rgba(0, 184, 148, 0.5);
+    }
+
+    #btn-vu:active {
+        transform: translateY(0);
+    }
+
+    .theme-toggle-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 20px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .theme-toggle-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .status-online {
+        color: #00b894;
+    }
+
+    .status-offline {
+        color: #ff6b6b;
+    }
+
+    /* Styles pour les conteneurs d'opérateurs (si nécessaire) */
+    .operation-container {
+        display: none;
+        background: #f8f9ff;
+        padding: 20px;
+        border-radius: 15px;
+        margin: 15px 0;
+        border-left: 4px solid #667eea;
+    }
+
+    .operation-container h3 {
+        color: #667eea;
+        margin-bottom: 15px;
+    }
+
+    .operation-container textarea {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #ddd;
+        border-radius: 10px;
+        margin: 10px 0;
+        font-family: 'Poppins', sans-serif;
+    }
+
+    .operation-container button {
+        background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+</style>
+
+</body>
+</html>

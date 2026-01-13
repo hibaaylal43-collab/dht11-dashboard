@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graphique Température</title>
+    <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3.0">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="logo">📊 Dashboard IoT</a>
+            <ul class="nav-links">
+                <li><a href="/">← Retour</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1 class="live-title" id="title-temp">🌡️ Graphique de Température</h1>
+
+        <div style="background: white; padding: 40px; border-radius: 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.15);">
+            <canvas id="tempChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // Optionnel: afficher la marge dynamique dans le titre
+        async function loadThresholds() {
+            try {
+                const r = await fetch("/api/thresholds/");
+                if (!r.ok) return null;
+                return await r.json();
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function loadAndDraw() {
+            const thr = await loadThresholds();
+            if (thr && document.getElementById("title-temp")) {
+                document.getElementById("title-temp").textContent =
+                    `🌡️ Graphique de Température (marge: ${thr.min_temp}–${thr.max_temp} °C)`;
+            }
+
+            fetch('/api/temp/')
+                .then(res => {
+                    if (!res.ok) throw new Error("API /api/temp/ introuvable");
+                    return res.json();
+                })
+                .then(data => {
+                    const ctx = document.getElementById('tempChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: data.labels,
+                            datasets: [{
+                                label: 'Température (°C)',
+                                data: data.values,
+                                borderColor: '#ff6b6b',
+                                backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.4,
+                                fill: true,
+                                pointRadius: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: true }
+                            },
+                            scales: {
+                                y: { beginAtZero: false }
+                            }
+                        }
+                    });
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("❌ Impossible de charger les données de température");
+                });
+        }
+
+        loadAndDraw();
+    </script>
+</body>
+</html>

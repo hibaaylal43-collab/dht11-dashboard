@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Graphiques DHT11</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/css/chart.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Graphiques de Température et Humidité</h1>
+
+        <div class="filter-buttons">
+            <button class="btn active" onclick="loadData('all')">Toutes les données</button>
+            <button class="btn" onclick="loadData('jour')">24 heures</button>
+            <button class="btn" onclick="loadData('semaine')">7 jours</button>
+            <button class="btn" onclick="loadData('mois')">30 jours</button>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="tempChart"></canvas>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="humChart"></canvas>
+        </div>
+
+        <a href="/" class="back-btn">← Retour au Dashboard</a>
+    </div>
+
+    <script src="/static/js/chart.js"></script>
+</body>
+</html>

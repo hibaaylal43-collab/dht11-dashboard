@@ -1,0 +1,62 @@
+```
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valeurs DHT11</title>
+    <link rel="stylesheet" href="/static/css/value.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Monitoring DHT11</h1>
+
+        <div class="card">
+            <div class="value-display">
+                <span class="label">🌡️ Température:</span>
+                <span class="value">{{ valeurs.temp }}°C</span>
+            </div>
+
+            <div class="value-display">
+                <span class="label">💧 Humidité:</span>
+                <span class="value">{{ valeurs.hum }}%</span>
+            </div>
+
+            <div class="time">
+                Dernière mise à jour: {{ valeurs.date }}
+            </div>
+        </div>
+
+        <a href="/" class="btn">← Retour au Dashboard</a>
+        <a href="/charts/" class="btn">📈 Voir les graphiques</a>
+        <a href="/download_csv/" class="btn">💾 Télécharger CSV</a>
+    </div>
+    <!-- Ajoutez cette section dans value.html -->
+<div class="manual-entry-section">
+    <h2>📝 Saisie Manuelle</h2>
+    <div class="manual-form">
+        <div class="input-group">
+            <label for="manual-temp">Température (°C):</label>
+            <input type="number" id="manual-temp" step="0.1" placeholder="Ex: 5.5">
+        </div>
+        <div class="input-group">
+            <label for="manual-hum">Humidité (%):</label>
+            <input type="number" id="manual-hum" step="0.1" placeholder="Ex: 65.0">
+        </div>
+        <button onclick="submitManualData()" class="btn">📤 Envoyer</button>
+    </div>
+</div>
+
+    <div class="current-values">
+    <p>Température actuelle : <span id="current-temp">-- °C</span></p>
+    <p>Humidité actuelle : <span id="current-hum">-- %</span></p>
+    <p id="last-update">Mis à jour : --:--:--</p>
+    <p id="last-update-hum">Mis à jour : --:--:--</p>
+    </div>
+
+
+    <script src="/static/js/value.js"></script>
+
+</body>
+</html>
+```
